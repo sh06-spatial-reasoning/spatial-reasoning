@@ -1,5 +1,5 @@
 import type { StoreApi } from 'zustand'
-import type { CuboidValue } from './control/CuboidStructureInputs.tsx'
+import type { CuboidValue } from '../util.ts'
 import type { DrawingStore } from './DrawingStore.tsx'
 import type { CubeLocation } from './../Store.tsx'
 import { createContext, useContext } from 'react'

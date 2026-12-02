@@ -90,7 +90,7 @@ function GroupObject({ three, fiber }: Pick<DynamicImports, 'three' | 'fiber'>) 
         // offset by 0.5 as the coordinates systems differ
         // each cuboid is rendered by one box
         // need to convert cuboid to cube if individual cube highlighting is added
-        // add 0.01 to cover the protruding edges
+        // shrink by 0.05 so the faces sit just inside the edges, which then show at full width
         cuboidValues.map((cuboidValue) => {
           const { x, y, z, dx, dy, dz } = cuboidValue
           return (

@@ -384,30 +384,6 @@ button.card__header:hover .card__swap {
 }
 
 /* ------------------------------------------------------------
-   8. Advanced tools (developer features, kept & collapsible)
-   ------------------------------------------------------------ */
-.advanced {
-  margin: var(--space-lg) var(--space-xl);
-  padding: var(--space-md);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--bg);
-}
-
-.advanced summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.advanced__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin-top: var(--space-sm);
-}
-
-/* ------------------------------------------------------------
    9. Dialogs (Bootstrap modal — kept)
    ------------------------------------------------------------ */
 .modal-dialog {

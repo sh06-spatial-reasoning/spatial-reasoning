@@ -1,40 +1,19 @@
 import type { HighlightKind } from './Store.tsx'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch'
-import { useShallow } from 'zustand/react/shallow'
 import { CodedPlan } from './drawing/auxiliary/CodedPlan.tsx'
-import { CuboidStructureInputs } from './drawing/control/CuboidStructureInputs.tsx'
-import { DownloadDefinitionButton } from './io/DownloadDefinitionButton.tsx'
-import { DrawingsDialog } from './dialog/DrawingsDialog.tsx'
 import { DrawingProvider } from './drawing/DrawingStore.tsx'
-import { ExportButton } from './io/ExportButton.tsx'
-import { ExportContainer } from './io/ExportContainer.tsx'
-import { ExportDialog } from './dialog/ExportDialog.tsx'
-import { IsometricControls } from './drawing/control/IsometricControls.tsx'
 import { IsometricViewport } from './drawing/isometric/IsometricViewport.tsx'
 import { IsometricViewport3D } from './drawing/3d/IsometricViewport3D.tsx'
-import { OrthographicControls } from './drawing/control/OrthographicControls.tsx'
-import { OrthographicEditorDialog } from './dialog/OrthographicEditorDialog.tsx'
-import { OrthographicViews } from './drawing/auxiliary/OrthographicViews.tsx'
 import { ResetConfirmDialog } from './dialog/ResetConfirmDialog.tsx'
 import { RotationButtons } from './drawing/control/RotationButtons.tsx'
-import { StoreDrawingControls } from './drawing/StoreDrawingControls.tsx'
 import { defaultDrawingDefinition, useStore } from './Store.tsx'
+import { useShallow } from 'zustand/react/shallow'
 
 function App() {
-  const downloadAnchor = document.getElementById('download-anchor') as HTMLAnchorElement
-
-  const codedPlanParentRef = useRef<HTMLDivElement|null>(null)
-  const orthographicParentRef = useRef<HTMLDivElement|null>(null)
-
-  const [
-    setSupportsHover,
-    newDefinition
-  ] = useStore(useShallow((state) => [
-    state.setSupportsHover,
-    state.newDefinition
+  const [setSupportsHover] = useStore(useShallow((state) => [
+    state.setSupportsHover
   ]))
-
   const [highlightKind, setHighlightKind] = useState<HighlightKind>('face')
   /** Whether the isometric drawing card has swapped with the 3D object card. */
   const [isDrawingFocused, setIsDrawingFocused] = useState(false)
@@ -65,9 +44,6 @@ function App() {
   })
 
   const [appInitialDefinition, setAppInitialDefinition] = useState(defaultDrawingDefinition())
-  const [isDrawingsDialogOpen, setIsDrawingsDialogOpen] = useState(false)
-  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false)
-  const [orthographicEditorDefinitionIndex, setOrthographicEditorDefinitionIndex] = useState<number|null>(null)
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false)
 
   // toggle swap between 3D object and isometric drawing cards
@@ -169,91 +145,15 @@ function App() {
           <div className='card__body'>
             <div className='toolbar'>
               <span className='toolbar__label'>Columns / Rows</span>
-              <div ref={codedPlanParentRef} style={{ display: 'none' }}>
-                <ExportButton asPNG={true} containerParentRef={codedPlanParentRef} />
-              </div>
             </div>
             <div className='viewport'>
-              <ExportContainer>
-                <CodedPlan />
-              </ExportContainer>
+              <CodedPlan />
             </div>
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          Advanced tools — existing developer features, kept
-          and collapsible so nothing is lost.
-      ===================================================== */}
-      <details className='advanced'>
-        <summary>Advanced tools</summary>
-
-        <div className='advanced__row'>
-          <StoreDrawingControls
-            setInitialDefinition={setAppInitialDefinition}
-            setIsDrawingsDialogOpen={setIsDrawingsDialogOpen}
-          />
-          <DownloadDefinitionButton downloadAnchor={downloadAnchor} />
-          <button className='btn-primary' type='button' onClick={() => setIsExportDialogOpen(true)}>
-            Open Export Dialog
-          </button>
-          <button className='btn-primary' type='button' onClick={() => {
-            const name = prompt('Please enter the name of the drawing:', 'Untitled Drawing')
-            if (name === null) return
-            const definitionIndex = newDefinition('orthographic', name)
-            setOrthographicEditorDefinitionIndex(definitionIndex)
-          }}>
-            Create New Orthographic Drawing
-          </button>
-        </div>
-
-        <details>
-          <summary>Isometric options</summary>
-          <div className='advanced__row'>
-            <IsometricControls />
-          </div>
-        </details>
-
-        <details>
-          <summary>Orthographic views</summary>
-          <div className='advanced__row'>
-            <OrthographicControls />
-          </div>
-          <div ref={orthographicParentRef} style={{ position: 'relative', height: '30vh' }}>
-            <div style={{ height: '80%' }}>
-              <OrthographicViews isSplittable={false} />
-              <ExportContainer display='none'>
-                <OrthographicViews isSplittable={true} />
-              </ExportContainer>
-            </div>
-          </div>
-        </details>
-
-        <details>
-          <summary>Structure inputs</summary>
-          <div className='advanced__row'>
-            <CuboidStructureInputs />
-          </div>
-        </details>
-      </details>
-
-      {/* Dialogs */}
-      <DrawingsDialog
-        isOpen={isDrawingsDialogOpen}
-        setIsOpen={setIsDrawingsDialogOpen}
-        setInitialDefinition={setAppInitialDefinition}
-        setOrthographicEditorDefinitionIndex={setOrthographicEditorDefinitionIndex}
-      />
-      <ExportDialog
-        isOpen={isExportDialogOpen}
-        setIsOpen={setIsExportDialogOpen}
-        downloadAnchor={downloadAnchor}
-      />
-      <OrthographicEditorDialog
-        definitionIndex={orthographicEditorDefinitionIndex}
-        setDefinitionIndex={setOrthographicEditorDefinitionIndex}
-      />
+      {/* Dialogs */}   
       <ResetConfirmDialog
         isOpen={isResetDialogOpen}
         close={() => setIsResetDialogOpen(false)}

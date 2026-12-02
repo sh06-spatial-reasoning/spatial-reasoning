@@ -1,7 +1,5 @@
 import type { Quaternion } from 'quaternion'
-import type { SVGAttributes } from 'react'
 import type { Coordinates, Direction, PositiveAxis } from './drawing/isometric/foreground/IsometricStructure.tsx'
-import type { CuboidValue } from './drawing/control/CuboidStructureInputs.tsx'
 import { Hex, HexUtils } from 'react-hexgrid'
 
 
@@ -11,12 +9,15 @@ const MAX_CUBES = 10
 /** Cuboid value keys that include sizes alongside coordinates. */
 export type CuboidValueComponent = PositiveAxis | 'dx' | 'dy' | 'dz'
 
+/** A cuboid's position and size. */
+export type CuboidValue = { [Property in CuboidValueComponent]: number }
+
 /**
  * Checks if the numbers in the array are contiguous.
  * @param array - The array.
  * @returns True if the numbers are contiguous or the array has zero or one element, false otherwise.
  */
-export function areNumbersContiguous(array: Array<number>): boolean {
+function areNumbersContiguous(array: Array<number>): boolean {
   for (let index = 0; index < array.length - 1; index++) {
     if (array[index + 1] - array[index] !== 1) return false
   }
@@ -179,57 +180,4 @@ export function rotate(coordinates: Array<CoordinatesLike>, rotation: Quaternion
   }
 
   return rotatedCoordinates
-}
-
-/**
- * Draws a line from the given coordinates rightward or downward with the given length.
- * Accounts for stroke width so that the lines join without missing corner.
- * @param length - The length of the line.
- * @param strokeWidth - The width of the line.
- * @param isHorizontal - True if the line should extend rightward, false to extend downward.
- * @param x - X-coordinate to start the line with.
- * @param y - Y-coordinate to start the line with.
- * @returns SVG line element attributes that define the start and end of the line (x1, x2, y1, y2).
- */
-export function joinedEndsSVGLineCoordinatesProps(
-  length: number,
-  strokeWidth: number,
-  isHorizontal: boolean,
-  x: number,
-  y: number
-): SVGAttributes<SVGLineElement> {
-  // account for stroke width so that the lines join without missing corner
-  const x1 = isHorizontal ? x - strokeWidth / 2 : x
-  const x2 = isHorizontal ? x + length + strokeWidth / 2 : x
-  const y1 = isHorizontal ? y : y - strokeWidth / 2
-  const y2 = isHorizontal ? y : y + length + strokeWidth / 2
-
-  return { x1, x2, y1, y2 }
-}
-
-/** Timeout to make sure the download anchor has reacted to URL change. */
-const BLOB_URL_TIMEOUT = 500
-
-/** Map of recognized MIME-types to file extensions. */
-const MIME_EXTENSION_MAP: Record<string, string> = {
-  'application/json': 'json',
-  'image/png': 'png',
-  'image/svg+xml': 'svg',
-  'text/csv': 'csv'
-}
-
-/**
- * Opens a download pop-up for the given blob, deduces a suitable file name.
- * Accepts blobs with either `application/json`, `application/zip`, `image/png`, `image/svg+xml` or `text/csv` MIME type.
- * If the blob type is anthing other than the listed, it is assumed to be a ZIP file.
- * @param blob - File to be downloaded, in blob form.
- * @param downloadAnchor - A download anchor that is used to trigger the pop-up, should be hidden and not be used for other purposes.
- * @param name - Name of the file, defaults to `export`.
- */
-export function openDownloadPopup(blob: Blob, downloadAnchor: HTMLAnchorElement, name?: string) {
-  const resolvedName = name === '' || name === undefined ? 'export' : name
-  downloadAnchor.href = URL.createObjectURL(blob)
-  downloadAnchor.download = `${resolvedName}.${MIME_EXTENSION_MAP[blob.type] ?? 'zip'}`
-
-  setTimeout(() => downloadAnchor.click(), BLOB_URL_TIMEOUT)
 }

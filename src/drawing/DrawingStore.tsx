@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react'
 import type { StoreApi } from 'zustand'
-import type { CuboidValue } from './control/CuboidStructureInputs.tsx'
+import type { CuboidValue } from '../util.ts'
 import type { PositiveAxis } from './isometric/foreground/IsometricStructure.tsx'
 import type { CubeLocation, HighlightKind, VisibleCubeFaceLocation } from './../Store.tsx'
 import { Quaternion } from 'quaternion'
@@ -13,8 +13,6 @@ import { defaultDrawingDefinition, isCubeFaceHighlighted } from './../Store.tsx'
 
 /** Persistent attributes that defines a drawing. */
 export type DrawingDefinition = {
-  /** Index of the current definition in the global storage, null if the current definition is not saved at all. */
-  definitionIndex: number|null
   /** Name of the drawing, no unique constraint since that is enforced by the definition index. */
   name: string
   /** Cuboid values array, holds cuboids of one isometric structure. */
@@ -40,15 +38,6 @@ export type DrawingPreference = {
   shouldShowIsometricStructure: boolean
   /** Whether the numbers are shown on the coded plan. */
   shouldShowCodedPlanNumbers: boolean
-  /**
-   * Sets whether the orthographic views should be split into three images.
-   * The images are not laid out so they can only be used for export purpose.
-   */
-  shouldSplitOrthographicViewsAsThree: boolean
-  /** Whether the background grid is shown on the orthographic views. */
-  shouldShowOrthographicViewsGrid: boolean
-  /** Whether the foreground structure is shown on the orthographic views. */
-  shouldShowOrthographicStructure: boolean
 }
 
 /**
@@ -58,29 +47,10 @@ export type DrawingPreference = {
  * Persistent preference attributes that are stored as a part of preset are in `DrawingPreference`.
  */
 export type DrawingStore = DrawingDefinition & DrawingPreference & {
-  /**
-   * Flag to indicate whether attributes that are in the definition has changed.
-   * This will be set to zero when `setDefinitionIndex`, which is when a drawing is loaded or saved.
-   */
-  hasDefinitionChanged: boolean,
-
-  /**
-   * Sets the index of the current drawing in the global storage, null if the current drawing is not saved at all.
-   * This will reset `hasDefinitionChanged` to false since this is called when a drawing is loaded or saved.
-   * @param definitionIndex - The new drawing index.
-   */
-  setDefinitionIndex: (definitionIndex: number|null) => void
-
-  /**
-   * Sets the name of the drawing.
-   * @param name - The new name.
-   */
+  /** Sets the name of the drawing. */
   setName: (name: string) => void
 
-  /**
-   * Whether to generate interactive faces in the isometric drawing.
-   * Exported SVG can avoid large file size due to transparent triangles by setting this to false.
-   */
+  /** Whether to generate interactive faces. */
   isInteractive: boolean
 
   /**
@@ -108,22 +78,7 @@ export type DrawingStore = DrawingDefinition & DrawingPreference & {
    * @param shouldShowCodedPlanNumbers - The new value.
    */
   setShouldShowCodedPlanNumbers: (shouldShowCodedPlanNumbers: boolean) => void
-  /**
-   * Sets whether the orthographic views should be split into three images.
-   * @param shouldSplitOrthographicViewsAsThree - The new value.
-   */
-  setShouldSplitOrthographicViewsAsThree: (shouldSplitOrthographicViewsAsThree: boolean) => void
-  /**
-   * Sets whether the background grid is shown on the orthographic views.
-   * @param shouldShowOrthographicViewsGrid - The new value.
-   */
-  setShouldShowOrthographicViewsGrid: (shouldShowOrthographicViewsGrid: boolean) => void
-  /**
-   * Sets whether the foreground structure is shown on the orthographic views.
-   * @param shouldShowOrthographicStructure - The new value.
-   */
-  setShouldShowOrthographicStructure: (shouldShowOrthographicStructure: boolean) => void
-
+  
   /**
    * Detail required for every highlight kinds to allow switching between them,
    * null for no current highlight.
@@ -212,23 +167,11 @@ export type InitialDefinition = Partial<DrawingDefinition> & InitialPreference
  * @returns The created drawing store.
  */
 const createDrawingStore = (initialPreference: InitialPreference) => createStore<DrawingStore>()(immer((set, get) => ({ ...{
-  hasDefinitionChanged: false,
-
-  definitionIndex: null,
-
-  setDefinitionIndex: (definitionIndex: number|null) => {
-    set((state) => {
-      state.definitionIndex = definitionIndex
-      state.hasDefinitionChanged = definitionIndex === null
-    })
-  },
-
   name: 'Untitled Drawing',
 
   setName: (name: string) => {
     set((state) => {
       state.name = name
-      state.hasDefinitionChanged = true
     })
   },
 
@@ -274,30 +217,6 @@ const createDrawingStore = (initialPreference: InitialPreference) => createStore
     })
   },
 
-  shouldSplitOrthographicViewsAsThree: false,
-
-  setShouldSplitOrthographicViewsAsThree: (shouldSplitOrthographicViewsAsThree: boolean) => {
-    set((state) => {
-      state.shouldSplitOrthographicViewsAsThree = shouldSplitOrthographicViewsAsThree
-    })
-  },
-
-  shouldShowOrthographicViewsGrid: true,
-
-  setShouldShowOrthographicViewsGrid: (shouldShowOrthographicViewsGrid: boolean) => {
-    set((state) => {
-      state.shouldShowOrthographicViewsGrid = shouldShowOrthographicViewsGrid
-    })
-  },
-
-  shouldShowOrthographicStructure: true,
-
-  setShouldShowOrthographicStructure: (shouldShowOrthographicStructure: boolean) => {
-    set((state) => {
-      state.shouldShowOrthographicStructure = shouldShowOrthographicStructure
-    })
-  },
-
   highlightedTarget: null,
 
   highlightCubeFace: (cubeLocation: CubeLocation, axis: PositiveAxis) => {
@@ -325,21 +244,18 @@ const createDrawingStore = (initialPreference: InitialPreference) => createStore
   newCuboidValue: (cuboidValue: CuboidValue = { x: 0, y: 0, z: 0, dx: 1, dy: 1, dz: 1 }) => {
     set((state) => {
       state.cuboidValues.push(cuboidValue)
-      state.hasDefinitionChanged = true
     })
   },
 
   setCuboidValue: (index: number, cuboidValue: CuboidValue) => {
     set((state) => {
       state.cuboidValues[index] = cuboidValue
-      state.hasDefinitionChanged = true
     })
   },
 
   deleteCuboidValue: (index: number) => {
     set((state) => {
       state.cuboidValues.splice(index, 1)
-      state.hasDefinitionChanged = true
     })
   },
 
@@ -354,49 +270,42 @@ const createDrawingStore = (initialPreference: InitialPreference) => createStore
   resetRotation: () => {
     set((state) => {
       state.rotation = new Quaternion()
-      state.hasDefinitionChanged = true
     })
   },
 
   rotateXClockwise: () => {
     set((state) => {
       state.rotation = Quaternion.fromAxisAngle([1, 0, 0], Math.PI / 2).mul(state.rotation)
-      state.hasDefinitionChanged = true
     })
   },
 
   rotateXAnticlockwise: () => {
     set((state) => {
       state.rotation = Quaternion.fromAxisAngle([1, 0, 0], -Math.PI / 2).mul(state.rotation)
-      state.hasDefinitionChanged = true
     })
   },
 
   rotateYClockwise: () => {
     set((state) => {
       state.rotation = Quaternion.fromAxisAngle([0, 1, 0], Math.PI / 2).mul(state.rotation)
-      state.hasDefinitionChanged = true
     })
   },
 
   rotateYAnticlockwise: () => {
     set((state) => {
       state.rotation = Quaternion.fromAxisAngle([0, 1, 0], -Math.PI / 2).mul(state.rotation)
-      state.hasDefinitionChanged = true
     })
   },
 
   rotateZClockwise: () => {
     set((state) => {
       state.rotation = Quaternion.fromAxisAngle([0, 0, 1], Math.PI / 2).mul(state.rotation)
-      state.hasDefinitionChanged = true
     })
   },
 
   rotateZAnticlockwise: () => {
     set((state) => {
       state.rotation = Quaternion.fromAxisAngle([0, 0, 1], -Math.PI / 2).mul(state.rotation)
-      state.hasDefinitionChanged = true
     })
   }
 }, ...initialPreference })))
@@ -410,19 +319,17 @@ const createDrawingStore = (initialPreference: InitialPreference) => createStore
 export function DrawingProvider({ initialDefinition, children }: PropsWithChildren<{ initialDefinition?: InitialDefinition }>) {
   const storeRef = useRef<StoreApi<DrawingStore>|null>(null)
 
-  const { definitionIndex, name, cuboidValues, rotation, ...rest } = { ...defaultDrawingDefinition(), ...initialDefinition }
+  const { name, cuboidValues, rotation, ...rest } = { ...defaultDrawingDefinition(), ...initialDefinition }
 
   // preference is not externally changeable after the first value
   // set it in the effect below if changing preference dynamically is required
   if (storeRef.current === null) storeRef.current = createDrawingStore(rest)
 
   const [
-    setDefinitionIndex,
     setName,
     setCuboidValues,
     setRotation
   ] = useStore(storeRef.current, useShallow((state) => [
-    state.setDefinitionIndex,
     state.setName,
     state.setCuboidValues,
     state.setRotation
@@ -436,12 +343,8 @@ export function DrawingProvider({ initialDefinition, children }: PropsWithChildr
       setCuboidValues(cuboidValues)
       // rotation for a provider is separate from the initial definition, clone it
       setRotation(rotation.clone())
-
-      // setting the drawing index must be last as this defines whether
-      // a drawing definition has changed from the initial definition
-      setDefinitionIndex(definitionIndex)
     }
-  }, [cuboidValues, definitionIndex, initialDefinition, name, rotation, setCuboidValues, setDefinitionIndex, setName, setRotation])
+  }, [cuboidValues, initialDefinition, name, rotation, setCuboidValues, setName, setRotation])
 
   return (
     <DrawingContext.Provider value={storeRef.current}>

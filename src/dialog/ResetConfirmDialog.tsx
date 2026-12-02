@@ -20,8 +20,8 @@ export function ResetConfirmDialog({ isOpen, close, onConfirm }: ResetConfirmDia
     <Dialog isOpen={isOpen} close={close} title='Reset Structure'>
       <section className='modal-body' style={{ minHeight: 'auto' }}>
         <p>
-          Are you sure that you want to reset the structure?<br />
-          All current blocks will be removed and the drawing will go back to one cube at the origin, with the rotation reset.
+          Do you want to start again?<br />
+All your blocks will go away, except your first cube. It will move back to where it started, and turn back the way it was.
         </p>
         <footer className='modal-footer'>
           <button className='btn btn-secondary' onClick={close}>Cancel</button>
